@@ -76,7 +76,12 @@ void traverse_directory(const char *path, int fd) {
 
         snprintf(buf, sizeof(buf), "Permissions: %o\n", sb.st_mode & 0777);
         write_to_snapshot(fd, buf);
+        
+        // recursion into subdirectories
+        if (S_ISDIR(sb.st_mode) && strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0) {
+            traverse_directory(full_path, fd);
     }
+}
 
     closedir(dir);
 }
