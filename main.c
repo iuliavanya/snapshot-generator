@@ -29,6 +29,37 @@ const char *file_type(struct stat *sb) {
     }
 }
 
+int is_suspicious(const char *filepath) {
+    const char *patterns[] = {
+        "rm -rf",
+        "/etc/passwd",
+        "chmod 777",
+        "wget http",
+        "curl http",
+        "base64 -d",
+        "exec /bin/sh",
+        "/dev/tcp",
+        "nc -e",
+        NULL
+    };
+
+    FILE *f = fopen(filepath, "r");
+    if (!f) return 0;
+
+    char line[1024];
+    while (fgets(line, sizeof(line), f)) {
+        for (int i = 0; patterns[i] != NULL; i++) {
+            if (strstr(line, patterns[i])) {
+                fclose(f);
+                return 1;
+            }
+        }
+    }
+
+    fclose(f);
+    return 0;
+}
+
 void traverse_directory(const char *path, int fd) {
     DIR *dir = opendir(path);
     if (!dir) {
@@ -76,6 +107,12 @@ void traverse_directory(const char *path, int fd) {
 
         snprintf(buf, sizeof(buf), "Permissions: %o\n", sb.st_mode & 0777);
         write_to_snapshot(fd, buf);
+        
+        if (S_ISREG(sb.st_mode) && is_suspicious(full_path)) {
+            write_to_snapshot(fd, "Status: SUSPICIOUS\n");
+        } else {
+            write_to_snapshot(fd, "Status: OK\n");
+        }
         
         // recursion into subdirectories
         if (S_ISDIR(sb.st_mode) && strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0) {
