@@ -73,6 +73,9 @@ void traverse_directory(const char *path, int fd) {
 
         snprintf(buf, sizeof(buf), "Inode: %ld\n", sb.st_ino);
         write_to_snapshot(fd, buf);
+
+        snprintf(buf, sizeof(buf), "Permissions: %o\n", sb.st_mode & 0777);
+        write_to_snapshot(fd, buf);
     }
 
     closedir(dir);
